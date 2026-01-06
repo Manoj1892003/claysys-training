@@ -106,12 +106,23 @@ function renderDashboard() {
     document.getElementById('card-users').innerText = users.length;
     document.getElementById('card-services').innerText = services.length;
 
-    // upcoming next 7 days
-    const now = new Date();
-    const in7 = new Date(); in7.setDate(now.getDate() + 7);
+    // upcoming next 7 days (include same-day bookings and "Upcoming" status)
+    const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
+    const endOfIn7 = new Date(startOfToday); endOfIn7.setDate(endOfIn7.getDate() + 7); endOfIn7.setHours(23, 59, 59, 999);
     const upcoming = appointments.filter(a => {
-        const d = new Date(a.date);
-        return d >= now && d <= in7 && a.status !== 'Cancelled';
+        if (!a || !a.date) return false;
+        // build a Date from date and optional time
+        let d;
+        if (a.time) {
+            d = new Date(`${a.date}T${a.time}`);
+        } else {
+            d = new Date(a.date);
+        }
+        if (!(d instanceof Date) || isNaN(d)) return false;
+        const status = (a.status || '').toString().toLowerCase();
+        // exclude cancelled, include everything else (Upcoming, Confirmed, etc.)
+        if (status === 'cancelled') return false;
+        return d >= startOfToday && d <= endOfIn7;
     });
     document.getElementById('card-appointments').innerText = upcoming.length;
 
